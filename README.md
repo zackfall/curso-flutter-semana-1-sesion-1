@@ -64,7 +64,7 @@ direcciones de un servidor ya conectado.
 }
 ```
 
-`fromJson` / `toJson` viven en `lib/task.dart`.
+`fromJson` / `toJson` viven en `lib/features/tasks/domain/task.dart`.
 
 ### Evidencia
 
@@ -77,3 +77,96 @@ Pantalla de detalle (tarea 11):
 ![Pantalla de detalle de la tarea 11](test/goldens/task_detail.png)
 
 Análisis estático: `flutter analyze` sin errores.
+
+## API de tareas
+
+TaskFlow ya no lee la lista local de ejemplo: `main.dart` conecta
+`RemoteTaskRepository` y la app consulta una API real por red.
+
+### URL exacta
+
+```
+GET https://jsonplaceholder.typicode.com/todos?userId=3
+```
+
+- **Parámetro**: `userId` (entero). Vive en la constante
+  `TaskApiService.userId` (`lib/features/tasks/data/task_api_service.dart`).
+- **Valor elegido en esta entrega: `3`** (el valor guiado era `1`; se cambió
+  para consultar un usuario distinto y comprobar que la cadena sigue
+  funcionando). El servidor responde **HTTP 200** con 20 tareas, de la
+  id 41 a la id 60.
+- TaskFlow solo usa `GET /todos?userId=...`; el resto de rutas del
+  contrato (POST/PATCH/DELETE) todavía no se consumen.
+
+### Campos que llegan
+
+| campo       | tipo    | significado                                      |
+| ----------- | ------- | ------------------------------------------------ |
+| `userId`    | entero  | dueño de la tarea (siempre 3 con este parámetro) |
+| `id`        | entero  | identificador único de la tarea (41–60)          |
+| `title`     | texto   | título de la tarea                               |
+| `completed` | boolean | estado real de terminación en el servidor        |
+
+Ejemplo real de la respuesta:
+
+```json
+{
+  "userId": 3,
+  "id": 41,
+  "title": "aliquid amet impedit consequatur aspernatur placeat eaque fugiat suscipit",
+  "completed": false
+}
+```
+
+### Valores que TaskFlow completa por defecto
+
+La API no trae los seis campos del modelo, así que `Task.fromJson`
+(`lib/features/tasks/domain/task.dart`) rellena lo que falta:
+
+| campo        | llega en la API | valor que usa TaskFlow                      |
+| ------------ | --------------- | ------------------------------------------- |
+| `id`         | sí (`id`)       | el que llega                                |
+| `title`      | sí (`title`)    | el que llega                                |
+| `userId`     | sí (`userId`)   | el que llega                                |
+| `isCompleted`| sí (`completed`)| se copia desde `completed`                  |
+| `description`| no              | `'Sin descripción (API)'`                   |
+| `priority`   | no              | `'Sin prioridad (API)'`                     |
+
+Por eso en el detalle aparecen "Sin descripción (API)" y
+"Sin prioridad (API)": son valores por defecto, no datos del servidor.
+
+### Marcar una tarea sigue siendo local
+
+`toggleCompleted` llama a `RemoteTaskRepository.save(...)`, que solo
+reemplaza la tarea dentro de la lista en memoria. **No se envía ningún
+`PATCH` ni `POST` a la API**: si recargas la página, el estado vuelve al
+que tiene el servidor.
+
+### Cadena de datos
+
+```
+TaskApiService (Dio + async/await + Future + Task.fromJson)
+    → RemoteTaskRepository (contrato TaskRepository)
+        → TasksViewModel (loadTasks / toggleCompleted)
+            → pantallas (lista y detalle, un solo ViewModel)
+```
+
+Las cinco tareas locales de la sesión anterior (`local_task_repository.dart`,
+ids 11–15) siguen en el código como referencia, pero `main.dart` ya no las
+usa: la app está cableada a `RemoteTaskRepository`.
+
+### Evidencia de la consulta remota
+
+Listado remoto (20 tareas de `userId=3`):
+
+![Listado remoto](docs/listado_remoto.png)
+
+Detalle de una tarea remota:
+
+![Detalle remoto](docs/detalle_remoto.png)
+
+Consola de `flutter run` con la respuesta del servidor:
+
+```
+GET /todos?userId=3 → HTTP 200
+```

@@ -1,0 +1,59 @@
+import '../domain/task.dart';
+import 'task_repository.dart';
+
+class LocalTaskRepository implements TaskRepository {
+  final List<Task> _tasks = [
+    const Task(
+      id: 11,
+      title: 'Entregar informe de laboratorio',
+      description:
+          'Redactar conclusiones y adjuntar las gráficas del experimento 3',
+      priority: 'Alta',
+      isCompleted: false,
+      userId: 1,
+    ),
+    const Task(
+      id: 12,
+      title: 'Leer capítulo de bases de datos',
+      description:
+          'Leer el capítulo 4 y resumir los conceptos de normalización',
+      priority: 'Media',
+      isCompleted: false,
+      userId: 1,
+    ),
+    const Task(
+      id: 13,
+      title: 'Preparar exposición de historia',
+      description: 'Ordenar las diapositivas y practicar la explicación',
+      priority: 'Alta',
+      isCompleted: true,
+      userId: 1,
+    ),
+    const Task(
+      id: 14,
+      title: 'Revisar cálculo integral',
+      description: 'Resolver los ejercicios 5 al 12 del tema de integración',
+      priority: 'Baja',
+      isCompleted: false,
+      userId: 1,
+    ),
+    const Task(
+      id: 15,
+      title: 'Cargar calificaciones parciales',
+      description: 'Registrar las notas del primer parcial en el sistema',
+      priority: 'Media',
+      isCompleted: true,
+      userId: 1,
+    ),
+  ];
+
+  @override
+  Future<List<Task>> getTasks() async => List.unmodifiable(_tasks);
+
+  @override
+  void save(Task task) {
+    final index = _tasks.indexWhere((item) => item.id == task.id);
+    if (index == -1) return;
+    _tasks[index] = task;
+  }
+}

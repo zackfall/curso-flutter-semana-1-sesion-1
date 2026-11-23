@@ -2,7 +2,7 @@
 
 import 'dart:convert';
 
-import 'package:taskflow/task.dart';
+import 'package:taskflow/features/tasks/domain/task.dart';
 
 void main() {
   const response = '''
