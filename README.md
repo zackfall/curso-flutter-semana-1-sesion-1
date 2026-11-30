@@ -170,3 +170,68 @@ Consola de `flutter run` con la respuesta del servidor:
 ```
 GET /todos?userId=3 → HTTP 200
 ```
+
+## Formulario: form, validación, controladores y selector
+
+`lib/features/tasks/presentation/task_form_screen.dart` implementa el
+formulario con:
+
+- **Form**: un `Form` con `GlobalKey<FormState>`; `Guardar` llama a
+  `validate()` y solo hace `context.pop(TaskDraft)` si todo es válido.
+- **Controladores**: `_title`, `_description` y `_date`
+  (`TextEditingController`), liberados en `dispose()`.
+- **Selector**: `DropdownButtonFormField<String>` de prioridad
+  (Alta, Media, Baja), con valor inicial `Media`.
+- **Mensajes personalizados** (nada de textos genéricos):
+
+  | campo         | caso                     | mensaje                                                            |
+  | ------------- | ------------------------ | ------------------------------------------------------------------ |
+  | Título        | vacío                    | El título es obligatorio: es lo que verás en la lista.             |
+  | Título        | menos de 3 caracteres    | El título es demasiado corto: usa 3 caracteres o más.               |
+  | Título        | más de 60 caracteres     | El título tiene N caracteres; el máximo es 60.                      |
+  | Descripción   | entre 1 y 9 caracteres   | Si escribes la descripción, usa al menos 10 caracteres.            |
+  | Descripción   | más de 300 caracteres    | La descripción tiene N caracteres; el máximo es 300.                |
+
+  La descripción y la fecha son opcionales: vacías no bloquean el guardado.
+
+- **Fecha opcional con `showDatePicker`**: el campo "Fecha de entrega
+  (opcional)" abre el selector nativo (`firstDate` = hoy, `lastDate` = hoy
+  + 5 años). Cancelar o no elegir nada no impide guardar; si se elige, se
+  muestra con `formatDateShort` (`16 dic 2026`) y se puede quitar con la
+  × del campo. `TaskDraft.dueDate` es `DateTime?` y el snackbar de la
+  lista lo reporta como `sin fecha de entrega` o `entrega 16 dic 2026`.
+
+### Evidencia del formulario
+
+Errores de validación (título vacío y descripción demasiado corta):
+
+![Errores de validación personalizados](docs/formulario_errores.png)
+
+Selector de fecha abierto y fecha elegida:
+
+![Selector showDatePicker](docs/formulario_fecha_picker.png)
+
+![Fecha elegida en el campo](docs/formulario_fecha_elegida.png)
+
+Formulario válido, sin fecha (se puede guardar igual):
+
+![Formulario válido](docs/formulario_valido.png)
+
+Mensaje de retorno en la lista, sin fecha:
+
+![Mensaje de retorno sin fecha](docs/mensaje_retorno.png)
+
+Mensaje de retorno en la lista, con fecha elegida:
+
+![Mensaje de retorno con fecha](docs/mensaje_retorno_fecha.png)
+
+Análisis estático: `flutter analyze` sin errores.
+
+### Cómo reproducir las capturas
+
+```
+flutter build web
+python -m http.server 8080 --directory build/web
+brave --headless --remote-debugging-port=9333 http://127.0.0.1:8080/
+node tool/capture_form.mjs errores fecha valido retorno retorno_fecha
+```

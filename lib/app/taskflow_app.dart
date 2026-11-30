@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:taskflow/features/tasks/presentation/task_form_screen.dart';
 
 import '../core/app_theme.dart';
 import '../features/tasks/presentation/task_detail_screen.dart';
@@ -15,6 +16,7 @@ final GoRouter appRouter = GoRouter(
         return TaskDetailScreen(taskId: id);
       },
     ),
+    GoRoute(path: '/new', builder: (context, state) => const TaskFormScreen()),
   ],
 );
 
