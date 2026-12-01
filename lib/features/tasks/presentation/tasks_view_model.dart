@@ -3,6 +3,33 @@ import 'package:flutter/foundation.dart';
 import '../data/task_repository.dart';
 import '../domain/task.dart';
 
+/// Errores específicos que pueden ocurrir en la capa de tareas.
+class TaskException implements Exception {
+  final String message;
+  final Object? cause;
+
+  TaskException(this.message, [this.cause]);
+
+  @override
+  String toString() => 'TaskException: $message';
+}
+
+class NetworkException implements Exception {
+  final String message;
+  NetworkException([this.message = 'Error de red. Verifica tu conexión.']);
+
+  @override
+  String toString() => 'NetworkException: $message';
+}
+
+class RepositoryException implements Exception {
+  final String message;
+  RepositoryException([this.message = 'Error del repositorio.']);
+
+  @override
+  String toString() => 'RepositoryException: $message';
+}
+
 /// Estados asíncronos posibles de la lista de tareas.
 enum TasksStatus { loading, success, empty, error }
 
@@ -20,7 +47,8 @@ class TasksViewModel extends ChangeNotifier {
   bool get isLoading => _status == TasksStatus.loading;
   List<Task> get tasks => List.unmodifiable(_tasks);
 
-  Future<void> loadTasks() async {
+  /// Intenta cargar las tareas con reintentos automáticos para casos transitorios.
+  Future<void> loadTasks({int maxRetries = 3}) async {
     // Evita cargas duplicadas mientras una petición sigue en curso.
     if (_loadInFlight) return;
     _loadInFlight = true;
@@ -28,17 +56,68 @@ class TasksViewModel extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
-    try {
-      _tasks = await _repository.getTasks();
-      _status = _tasks.isEmpty ? TasksStatus.empty : TasksStatus.success;
-    } catch (error) {
-      _tasks = [];
-      _status = TasksStatus.error;
-      _errorMessage = 'No se pudieron cargar las tareas. Revisa tu conexión.';
-      debugPrint('Error al cargar tareas: $error');
-    } finally {
-      _loadInFlight = false;
-      notifyListeners();
+    int retryCount = 0;
+    while (retryCount <= maxRetries) {
+      try {
+        _tasks = await _repository.getTasks();
+        _status = _tasks.isEmpty ? TasksStatus.empty : TasksStatus.success;
+        _errorMessage = null;
+        notifyListeners();
+        return; // Éxito, salir de la función
+      } on NetworkException {
+        // Error de red: puede ser transitorio, aplicar backoff antes de reintentar
+        if (retryCount < maxRetries) {
+          retryCount++;
+          await _delay(retryCount * 1000); // backoff lineal simple
+          continue;
+        }
+        _tasks = [];
+        _status = TasksStatus.error;
+        _errorMessage = 'No hay conexión a internet. Verifica que estés en línea e inténtalo de nuevo.';
+        notifyListeners();
+        return;
+      } on RepositoryException catch (repoError) {
+        // Error del lado del repositorio (base de datos, API, etc.)
+        _tasks = [];
+        _status = TasksStatus.error;
+        _errorMessage = _formatRepositoryError(repoError);
+        debugPrint('Error del repositorio: $repoError');
+        notifyListeners();
+        return;
+      } catch (error) {
+        // Errores inesperados
+        retryCount++;
+        if (retryCount <= maxRetries) {
+          await _delay(retryCount * 500);
+          continue;
+        }
+        _tasks = [];
+        _status = TasksStatus.error;
+        _errorMessage = 'Error inesperado: ${error.toString()}';
+        debugPrint('Error inesperado al cargar tareas: $error');
+        notifyListeners();
+        return;
+      }
+    }
+  }
+
+  /// Manejo diferido con backoff exponencial simple.
+  Future<void> _delay(int milliseconds) async {
+    final duration = Duration(milliseconds: milliseconds);
+    await Future.delayed(duration);
+  }
+
+  /// Formatea los errores del repositorio en mensajes amigables para el usuario.
+  String _formatRepositoryError(RepositoryException error) {
+    switch (error.message.toLowerCase()) {
+      case 'not found':
+        return 'No se encontraron tareas.';
+      case 'conflict':
+        return 'Hay un conflicto de datos. Por favor, inténtalo de nuevo.';
+      case 'unauthorized':
+        return 'No tienes permiso para acceder a esta información.';
+      default:
+        return error.message;
     }
   }
 

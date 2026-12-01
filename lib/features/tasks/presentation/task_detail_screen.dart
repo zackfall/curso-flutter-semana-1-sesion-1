@@ -78,23 +78,26 @@ class TaskDetailScreen extends StatelessWidget {
                     controller.dispose();
                     if (!context.mounted ||
                         newTitle == null ||
-                        newTitle.length < 3)
+                        newTitle.length < 3) {
                       return;
+                    }
                     try {
                       await context.read<TasksViewModel>().updateTask(
                         task.copyWith(title: newTitle),
                       );
-                      if (context.mounted)
+                      if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Tarea actualizada')),
                         );
+                      }
                     } catch (_) {
-                      if (context.mounted)
+                      if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('No se pudo actualizar'),
                           ),
                         );
+                      }
                     }
                   },
                   child: const Text('Editar título'),
@@ -125,12 +128,13 @@ class TaskDetailScreen extends StatelessWidget {
                       await context.read<TasksViewModel>().deleteTask(task.id);
                       if (context.mounted) Navigator.of(context).pop();
                     } catch (_) {
-                      if (context.mounted)
+                      if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('No se pudo eliminar la tarea'),
                           ),
                         );
+                      }
                     }
                   },
                   style: ElevatedButton.styleFrom(backgroundColor: Colors.red),

@@ -24,6 +24,7 @@ class TaskListScreen extends StatelessWidget {
                 // context.read solo invoca el método, sin escuchar cambios.
                 : () => context.read<TasksViewModel>().loadTasks(),
             icon: const Icon(Icons.refresh),
+            iconSize: 20,
           ),
         ],
       ),
@@ -37,14 +38,16 @@ class TaskListScreen extends StatelessWidget {
               draft.description,
               draft.priority,
             );
-            if (context.mounted)
+            if (context.mounted) {
               ScaffoldMessenger.of(context)
                   .showSnackBar(const SnackBar(content: Text('Tarea creada')));
+            }
           } catch (_) {
-            if (context.mounted)
+            if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('No se pudo crear la tarea')),
               );
+            }
           }
         },
         icon: const Icon(Icons.add),
