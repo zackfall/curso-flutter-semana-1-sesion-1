@@ -46,6 +46,7 @@ class TasksViewModel extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isLoading => _status == TasksStatus.loading;
   List<Task> get tasks => List.unmodifiable(_tasks);
+  bool get isEmpty => _tasks.isEmpty;
 
   /// Intenta cargar las tareas con reintentos automáticos para casos transitorios.
   Future<void> loadTasks({int maxRetries = 3}) async {
