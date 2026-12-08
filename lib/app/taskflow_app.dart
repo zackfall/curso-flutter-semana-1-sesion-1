@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:taskflow/core/settings_screen.dart';
+import 'package:taskflow/core/user_preferences.dart';
 import 'package:taskflow/features/tasks/presentation/task_form_screen.dart';
 
 import '../core/app_theme.dart';
@@ -17,6 +20,12 @@ final GoRouter appRouter = GoRouter(
       },
     ),
     GoRoute(path: '/new', builder: (context, state) => const TaskFormScreen()),
+    GoRoute(
+      path: '/settings',
+      builder: (context, state) => SettingsScreen(
+        preferences: UserPreferences(SharedPreferencesAsync()),
+      ),
+    ),
   ],
 );
 

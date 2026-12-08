@@ -41,12 +41,44 @@ class TasksViewModel extends ChangeNotifier {
   TasksStatus _status = TasksStatus.loading;
   String? _errorMessage;
   bool _loadInFlight = false;
+  String query = '';
+  bool onlyPending = false;
 
   TasksStatus get status => _status;
   String? get errorMessage => _errorMessage;
   bool get isLoading => _status == TasksStatus.loading;
   List<Task> get tasks => List.unmodifiable(_tasks);
   bool get isEmpty => _tasks.isEmpty;
+
+  /// Retorna true si hay tareas visibles (pasaron el filtro de búsqueda y estado).
+  bool get hasVisibleTasks => visibleTasks.isNotEmpty;
+
+  /// Número de tareas que coinciden con los filtros actuales.
+  int get visibleTaskCount => visibleTasks.length;
+
+  List<Task> get visibleTasks => tasks.where((task) {
+    final textMatch =
+        query.isEmpty ||
+        task.title.toLowerCase().contains(query.trim().toLowerCase());
+    final stateMatch = !onlyPending || !task.isCompleted;
+    return textMatch && stateMatch;
+  }).toList();
+
+  void setQuery(String value) {
+    query = value;
+    notifyListeners();
+  }
+
+  void setOnlyPending(bool value) {
+    onlyPending = value;
+    notifyListeners();
+  }
+
+  void clearFilters() {
+    query = '';
+    onlyPending = false;
+    notifyListeners();
+  }
 
   /// Intenta cargar las tareas con reintentos automáticos para casos transitorios.
   Future<void> loadTasks({int maxRetries = 3}) async {

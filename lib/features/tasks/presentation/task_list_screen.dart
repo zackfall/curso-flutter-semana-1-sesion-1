@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:taskflow/features/tasks/presentation/task_form_screen.dart';
+import 'package:taskflow/features/tasks/presentation/task_search_controls.dart';
 
 import 'tasks_view_model.dart';
 
@@ -19,12 +20,14 @@ class TaskListScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Actualizar tareas',
-            onPressed: viewModel.isLoading
-                ? null
-                // context.read solo invoca el método, sin escuchar cambios.
-                : () => context.read<TasksViewModel>().loadTasks(),
+            onPressed: () => context.read<TasksViewModel>().loadTasks(),
             icon: const Icon(Icons.refresh),
             iconSize: 20,
+          ),
+          IconButton(
+            onPressed: () => context.push('/settings'),
+            icon: const Icon(Icons.settings),
+            tooltip: 'Configuración',
           ),
         ],
       ),
@@ -57,80 +60,163 @@ class TaskListScreen extends StatelessWidget {
     );
   }
 
+  /// Construye el mensaje que se muestra cuando no hay tareas que coincidan
+  /// con los filtros activos (búsqueda + "solo pendientes").
+  String _buildNoResultsMessage(BuildContext context, TasksViewModel vm) {
+    if (vm.onlyPending && vm.query.isEmpty) {
+      return 'No hay tareas pendientes';
+    }
+    if (vm.query.isNotEmpty && !vm.onlyPending) {
+      return 'No hay tareas que coincidan con "$vm.query"';
+    }
+    if (vm.query.isNotEmpty && vm.onlyPending) {
+      return 'No hay tareas pendientes que coincidan con "$vm.query"';
+    }
+    return 'No hay tareas para mostrar';
+  }
+
   Widget _buildBody(BuildContext context, TasksViewModel viewModel) {
+    // Controles de búsqueda y filtros siempre visibles arriba de la lista
+    final searchControls = const TaskSearchControls();
+
     switch (viewModel.status) {
       case TasksStatus.loading:
-        return const Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Cargando tus tareas…'),
-            ],
-          ),
+        return Column(
+          children: [
+            searchControls,
+            const Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
+                    Text('Cargando tus tareas…'),
+                  ],
+                ),
+              ),
+            ),
+          ],
         );
       case TasksStatus.error:
-        return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.cloud_off, size: 48),
-              const SizedBox(height: 12),
-              Text(
-                viewModel.errorMessage ?? 'Error al cargar las tareas.',
-                textAlign: TextAlign.center,
+        return Column(
+          children: [
+            searchControls,
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.cloud_off, size: 48),
+                    const SizedBox(height: 12),
+                    Text(
+                      viewModel.errorMessage ?? 'Error al cargar las tareas.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: () =>
+                          context.read<TasksViewModel>().loadTasks(),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Reintentar'),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 12),
-              ElevatedButton.icon(
-                onPressed: () => context.read<TasksViewModel>().loadTasks(),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Reintentar'),
-              ),
-            ],
-          ),
+            ),
+          ],
         );
       case TasksStatus.empty:
-        return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.inbox, size: 48),
-              const SizedBox(height: 12),
-              const Text('Todavía no hay tareas para mostrar.'),
-              const SizedBox(height: 12),
-              ElevatedButton.icon(
-                onPressed: () => context.read<TasksViewModel>().loadTasks(),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Actualizar'),
+        return Column(
+          children: [
+            searchControls,
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.inbox, size: 48),
+                    const SizedBox(height: 12),
+                    const Text('Todavía no hay tareas para mostrar.'),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: () =>
+                          context.read<TasksViewModel>().loadTasks(),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Actualizar'),
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         );
       case TasksStatus.success:
-        return RefreshIndicator(
-          onRefresh: () => context.read<TasksViewModel>().loadTasks(),
-          child: ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            itemCount: viewModel.tasks.length,
-            itemBuilder: (context, index) {
-              final task = viewModel.tasks[index];
-              return Card(
-                child: ListTile(
-                  leading: Icon(
-                    task.isCompleted
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked,
+        // Si no hay tareas visibles (por filtros de búsqueda o "solo pendientes"),
+        // mostramos un mensaje en lugar de una lista vacía.
+        if (!viewModel.hasVisibleTasks) {
+          return Column(
+            children: [
+              searchControls,
+              Expanded(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.search_off, size: 48),
+                      const SizedBox(height: 12),
+                      Text(
+                        _buildNoResultsMessage(context, viewModel),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 16),
+                      ),
+                      const SizedBox(height: 12),
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          viewModel.clearFilters();
+                          context.read<TasksViewModel>().loadTasks();
+                        },
+                        icon: const Icon(Icons.clear),
+                        label: const Text('Limpiar filtros'),
+                      ),
+                    ],
                   ),
-                  title: Text(task.title),
-                  subtitle: Text('Prioridad: ${task.priority}'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/task/${task.id}'),
                 ),
-              );
-            },
-          ),
+              ),
+            ],
+          );
+        }
+
+        return Column(
+          children: [
+            searchControls,
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () => context.read<TasksViewModel>().loadTasks(),
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  itemCount: viewModel.visibleTasks.length,
+                  itemBuilder: (context, index) {
+                    final task = viewModel.visibleTasks[index];
+                    return Card(
+                      child: ListTile(
+                        leading: Icon(
+                          task.isCompleted
+                              ? Icons.check_circle
+                              : Icons.radio_button_unchecked,
+                        ),
+                        title: Text(task.title),
+                        subtitle: Text('Prioridad: ${task.priority}'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push('/task/${task.id}'),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
         );
     }
   }
