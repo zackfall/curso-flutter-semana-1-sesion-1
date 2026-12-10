@@ -1,12 +1,13 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 
 import '../domain/task.dart';
 
+/// Provides API communication with the JSON Placeholder task service.
 class TaskApiService {
-  /// Usuario consultado en la API. Elegido para esta entrega: 3.
+  /// The user ID used when querying the API.
   static const int userId = 3;
 
+  /// Dio instance configured with the base URL and timeouts for API requests.
   TaskApiService()
     : _dio = Dio(
         BaseOptions(
@@ -18,13 +19,12 @@ class TaskApiService {
 
   final Dio _dio;
 
+  /// Retrieves all tasks for the configured user ID from the API.
   Future<List<Task>> getTasks() async {
     final response = await _dio.get<List<dynamic>>(
       '/todos',
       queryParameters: {'userId': userId},
     );
-
-    debugPrint('GET /todos?userId=$userId → HTTP ${response.statusCode}');
     final rows = response.data;
     if (rows == null) {
       throw const FormatException('La respuesta no contiene una lista.');
@@ -36,6 +36,7 @@ class TaskApiService {
     }).toList();
   }
 
+  /// Creates a new task via the API.
   Future<Task> createTask(String title) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/todos',
@@ -46,6 +47,7 @@ class TaskApiService {
     return Task.fromJson(json);
   }
 
+  /// Updates an existing task via the API.
   Future<void> updateTask(Task task) async {
     await _dio.patch(
       '/todos/${task.id}',
@@ -53,6 +55,7 @@ class TaskApiService {
     );
   }
 
+  /// Deletes a task via the API.
   Future<void> deleteTask(int id) async {
     await _dio.delete('/todos/$id');
   }

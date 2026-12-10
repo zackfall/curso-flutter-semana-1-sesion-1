@@ -2,6 +2,9 @@ import '../domain/task.dart';
 import 'task_repository.dart';
 
 class LocalTaskRepository implements TaskRepository {
+  /// Local in-memory task repository with pre-populated sample data.
+  LocalTaskRepository();
+
   final List<Task> _tasks = [
     const Task(
       id: 11,
@@ -47,9 +50,11 @@ class LocalTaskRepository implements TaskRepository {
     ),
   ];
 
+  /// Retrieves all tasks from the local list.
   @override
   Future<List<Task>> getTasks() async => List.unmodifiable(_tasks);
 
+  /// Creates a new task and adds it to the local list.
   @override
   Future<Task> createTask(
     String title,
@@ -71,14 +76,17 @@ class LocalTaskRepository implements TaskRepository {
     return task;
   }
 
+  /// Updates a task in the local list.
   @override
   Future<void> updateTask(Task task) async => save(task);
 
+  /// Removes a task from the local list by ID.
   @override
   Future<void> deleteTask(int id) async {
     _tasks.removeWhere((task) => task.id == id);
   }
 
+  /// Saves a task to the local list.
   @override
   void save(Task task) {
     final index = _tasks.indexWhere((item) => item.id == task.id);
