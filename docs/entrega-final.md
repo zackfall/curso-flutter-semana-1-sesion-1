@@ -8,10 +8,15 @@
 - Historial: el repositorio muestra 10 commits con evolución desde la pantalla de bienvenida hasta el CRUD completo y manejo de errores.
 
 ## 2. Resultado de la aplicación
-![Listado remoto de tareas](capturas/WhatsApp\ Image\ 2026-12-13\ at\ 22.52.11.jpeg)
-![Detalle de una tarea](capturas/WhatsApp\ Image\ 2026-12-13\ at\ 22.52.11\ (1).jpeg)
-![Formulario y validación](capturas/WhatsApp\ Image\ 2026-12-13\ at\ 22.52.12.jpeg)
-![Error recuperable y Reintentar](capturas/WhatsApp\ Image\ 2026-12-13\ at\ 22.52.12\ (2).jpeg)
+![Página principal](../capturas/index.jpeg)
+![Filtrando en la página principal](../capturas/index_filtro.jpeg)
+![Búsqueda desde la página principal](../capturas/index_busqueda.jpeg)
+![Nueva tarea](../capturas/nueva_tarea.jpeg)
+![Detalles de tarea pendiente](../capturas/detalle_tarea_pendiente.jpeg)
+![Detalles de tarea completada](../capturas/detalle_tarea_completada.jpeg)
+![Configuración](../capturas/configuracion.jpeg)
+![Busqueda de nueva tarea](../capturas/busqueda_nueva_tarea.jpeg)
+![Busqueda de nueva tarea completada](../capturas/busqueda_nueva_tarea_completada.jpeg)
 
 Explica en una frase qué acción y resultado muestra cada captura:
 1. **Listado remoto**: Muestra la pantalla con la lista de tareas obtenidas desde la API JSONPlaceholder, filtradas por userId 3.
