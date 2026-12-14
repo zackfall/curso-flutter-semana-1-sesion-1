@@ -5,7 +5,7 @@
 - APK: https://drive.google.com/file/d/1Dv-13B3GlV5kQPyRIQQq2cDBMIK7_Kd3/view?usp=sharing
 - Problema que resuelve: TaskFlow es una aplicación de gestión de tareas que permite a los usuarios crear, ver, actualizar y eliminar sus pendientes de forma local y remota, resolviendo la necesidad de organizar actividades diarias con sincronización a una API externa.
 - Usuario objetivo: Estudiantes y profesionales que necesitan llevar un control personal o académico de tareas y actividades pendientes.
-- Historial: el repositorio muestra 10 commits con evolución desde la pantalla de bienvenida hasta el CRUD completo y manejo de errores.
+- Historial: el repositorio muestra 14 commits con evolución desde la pantalla de bienvenida hasta el CRUD completo y manejo de errores.
 
 ## 2. Resultado de la aplicación
 ![Página principal](../capturas/index.jpeg)
