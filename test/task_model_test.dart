@@ -11,6 +11,6 @@ void main() {
     });
     expect(task.id, 7);
     expect(task.isCompleted, isTrue);
-    expect(task.priority, 'Sin prioridad (API)');
+    expect(task.priority, 'Media');
   });
 }
